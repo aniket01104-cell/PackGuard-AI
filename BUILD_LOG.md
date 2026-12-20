@@ -1,223 +1,992 @@
-## AI Vision Provider Evaluation
+
+# PackGuard AI — Build Log
+
+**Developer:** Aniket Pingle
+
+**Assessment:** Pilgrim AI Hiring Challenge
+
+**Track:** 03 — Pack Artwork Checker
+
+**Development period:** December 2026
+
+---
+
+## 1. Business Problem and Target Users
+
+Cosmetic packaging artworks require accurate product declarations,
+ingredient information, approved marketing claims and regulatory
+verification before printing.
+
+Manual approval processes spread across emails, spreadsheets and
+messaging applications can create several problems:
+
+- Incorrect prices or quantities.
+- Missing mandatory declarations.
+- Incorrect ingredient lists.
+- Unapproved marketing claims.
+- Confusion between original and revised artwork versions.
+- Delayed approvals.
+- Unclear responsibility for decisions.
+- Expensive printing mistakes and reprints.
+
+The objective was to build an application that detects potential
+packaging compliance issues, preserves artwork version history and
+provides a structured human approval process.
+
+Target users include artwork designers, design leads, brand
+managers, regulatory reviewers, quality reviewers, print vendors
+and product administrators.
+
+The application is designed to assist human decision-making,
+not replace regulatory approval.
+
+---
+
+## 2. Development Approach
+
+The implementation was divided into the following stages:
+
+1. Understand the business requirements and supplied rules.
+2. Inspect the product master and artwork dataset.
+3. Evaluate available AI vision providers.
+4. Implement structured artwork information extraction.
+5. Develop deterministic compliance validation.
+6. Generate the required batch compliance report.
+7. Implement persistent database storage.
+8. Add authentication and role-based authorization.
+9. Build artwork versioning and sequential approvals.
+10. Implement audit history and integrity verification.
+11. Expose functionality through a REST API.
+12. Build and refine the Streamlit frontend.
+13. Add product specification management and history.
+14. Test the complete application and prepare deployment.
+
+Git commits were created incrementally throughout development.
+
+---
+
+## 3. Architecture and Data Flow
+
+```mermaid
+flowchart TD
+    A[Artwork Upload] --> B[Product Specification Snapshot]
+    B --> C[Groq Vision API]
+    C --> D[Structured JSON Extraction]
+    D --> E[Python Compliance Validator]
+    F[Approved Product Data] --> E
+    G[Packaging Rules] --> E
+    E --> H[Compliance Findings]
+    H --> I[Human Review Workflow]
+    I --> J{Review Decision}
+    J -->|Reject| K[Request Revised Artwork]
+    K --> A
+    J -->|Approve| L[Next Review Stage]
+    L --> M{All Five Approvals?}
+    M -->|No| I
+    M -->|Yes| N[Ready for Print]
+    H --> O[(PostgreSQL)]
+    I --> O
+    N --> O
+    O --> P[Audit and Version History]
+```
+
+The Streamlit frontend communicates with the FastAPI backend
+through HTTP requests.
+
+The backend handles authentication, validation, AI integration,
+database operations, review decisions and report generation.
+
+PostgreSQL provides persistent storage for application records.
+
+---
+
+## 4. Important Technical Decisions
+
+### 4.1 Hybrid AI and Rule-Based Validation
+
+Considered alternatives:
+
+- Traditional OCR followed by text processing.
+- Fully AI-generated compliance decisions.
+- AI vision extraction combined with deterministic validation.
+
+Selected the hybrid approach.
+
+AI vision is useful for extracting information from packaging
+images, including layout-sensitive and visually complex content.
+
+Deterministic Python validation is more suitable for exact
+comparisons involving MRP, net quantity, mandatory declarations
+and ingredient order.
+
+This approach provides more explainable compliance findings and
+reduces dependence on an AI model for final decisions.
+
+Semantic AI verification is used for marketing claims where
+exact string comparison may incorrectly reject valid paraphrases.
+
+The supplied CSV is not used to train or fine-tune the model.
+
+### 4.2 Backend Framework
+
+Selected FastAPI for:
+
+- Explicit REST API endpoints.
+- Request validation.
+- Interactive API documentation.
+- Authentication integration.
+- Separation of frontend and business logic.
+
+A Streamlit-only implementation was considered but would provide
+weaker separation between presentation and application services.
+
+### 4.3 Database
+
+Selected Neon PostgreSQL instead of a local SQLite database.
+
+Reasons:
+
+- Persistent cloud storage.
+- Relational constraints.
+- Transaction support.
+- Row-level locking.
+- Compatibility with public deployment.
+- Free-tier availability during development.
+
+Artwork images are stored as binary data, while extracted
+information, compliance findings and specification snapshots
+are stored as JSON.
+
+For larger production workloads, object storage would be more
+appropriate for artwork images.
+
+### 4.4 Frontend
+
+Selected Streamlit because it enables rapid development of
+interactive Python applications and integrates easily with the
+FastAPI backend.
+
+The frontend was redesigned to provide a premium cosmetic-brand
+visual style with clear role-specific navigation.
+
+The dashboard, artwork workspace, review queue, audit history
+and product management interfaces were separated according to
+their responsibilities.
+
+---
+
+## 5. AI Vision Provider Evaluation
 
 Date: 19 December 2026
 
-Tested providers:
+Providers evaluated:
+
 - Groq: Qwen 3.8 27B
 - Google Gemini: Gemini 3.5 Flash
 
 Test artworks: A01 and A02
 
-Response times:
-- Groq A01: 1.88 seconds
-- Groq A02: 2.10 seconds
-- Gemini A01: 52.53 seconds
-- Gemini A02: 106.60 seconds
+| Artwork | Groq | Gemini |
+|---|---:|---:|
+| A01 | 1.88 seconds | 52.53 seconds |
+| A02 | 2.10 seconds | 106.60 seconds |
+| Average | 1.99 seconds | 79.57 seconds |
 
-Initial Gemini 2.5 Flash request returned a 404 error.
+Groq was approximately 40 times faster in this limited experiment.
+
+Both providers extracted broadly comparable product information.
+
+The initial Gemini 2.5 Flash request returned a 404 error.
 Switching to Gemini 3.5 Flash resolved the issue.
 
 Decision:
-Selected Groq as the primary vision provider due to
-faster response times and comparable extraction results.
+
+Selected Groq as the primary provider due to its faster response
+times in these tests and comparable extraction results.
 
 Limitations:
-- Groq returns Markdown-wrapped JSON.
-- Product name and variant separation needs improvement.
-- Missing field detection and font-size validation
-  require further testing.
-- Only two artworks were used for provider selection.
 
-## Compliance Engine and Batch Validation
+- Only two artworks were used for provider comparison.
+- Results do not establish general model accuracy or latency.
+- Groq sometimes returns Markdown-wrapped JSON.
+- Product name and variant separation required prompt refinement.
+- Small text and declaration format extraction remain imperfect.
 
-### Implementation
+Provider evaluation scripts are preserved in experiments/.
 
-- Built a reusable AI vision extraction module using Groq.
-- Implemented deterministic validation for mandatory
-  declarations, product master comparisons, ingredients,
-  declaration formats, font sizes and prohibited claims.
-- Used AI semantic verification for unmatched marketing claims.
-- Added extraction caching to reduce repeated API calls.
-- Generated the required output/check_results.csv.
+Gemini is not required for the deployed application.
 
-### Problems Encountered and Corrections
+---
 
-1. Product Name Extraction:
-   The AI separated SPF 50 from the main product name in A06.
-   Improved the extraction prompt and added an exact combined
-   product name and variant comparison.
+## 6. Compliance Engine Implementation
 
-2. Redundant Findings:
-   A03 generated both a missing quantity finding and an
-   uncertain font-size finding. Updated the validator to
-   avoid redundant findings for missing declarations.
+Implemented validation for:
 
-3. Manufacturer Extraction:
-   The AI confused marketer details with manufacturer
-   details in A10. Updated the prompt to distinguish them.
-   Fresh extraction successfully detected the missing
-   manufacturer information.
+- Product name.
+- Net quantity and units.
+- MRP value and declaration format.
+- Inclusive-of-all-taxes declaration.
+- Batch number and label.
+- Manufacturing and expiry dates.
+- Manufacturer information and PIN code.
+- Manufacturing licence number.
+- Customer care information.
+- Ingredient completeness and order.
+- Directions and cautions.
+- Relative font sizes.
+- Spelling.
+- Approved marketing claims.
+- Prohibited medical and absolute claims.
 
-4. Small MRP Text:
-   The original A11 extraction returned Rs 449.
-   Enlarging the full image using Pillow also returned Rs 449.
-   Cropping and enlarging the MRP region returned Rs 649.
+Every compliance finding includes a rule reference, error type
+and explanatory detail.
 
-   Fixed crop coordinates were used only for experimentation,
-   not in the production validation logic.
+AI extraction results are cached during batch processing to
+reduce repeated API calls.
 
-   Implemented a human-review finding for small-print MRP
-   values instead of treating unreliable extraction as a
-   confirmed price mismatch.
+The required report is generated at output/check_results.csv.
 
-5. Declaration Labels:
-   Initial validation incorrectly rejected valid batch and
-   expiry labels when extracted together with their values.
-   Updated the regular expressions to recognize valid
-   label prefixes.
+---
 
-6. API Rate Limits:
-   Encountered Groq output token rate limits.
-   Reduced maximum completion tokens and introduced
-   extraction caching and waiting periods.
+## 7. Development Problems and Corrections
 
-### Final Batch Results
+### 7.1 Product Name Extraction
 
-- Required artworks processed: 12/12
-- Processing failures: 0
-- Total CSV rows: 23
-- Compliance and review findings: 20
-- Artworks with no detected findings: 3
-- Revised A02_v2 excluded from the required batch CSV
-  and retained for version workflow testing.
+The AI separated SPF 50 from the main product name in A06.
 
-### Known Limitations
+Correction:
 
-- AI vision may misread extremely small printed text.
-- Dynamic MRP region detection is not yet implemented.
-- Font-size comparison is AI-based rather than a precise
-  physical measurement.
-- Some spelling and ingredient findings overlap.
-- Cached extractions may require refreshing after prompt changes.
-- Semantic verification remains subject to API availability
-  and rate limits.
-- Detection accuracy has not been measured against the
-  official assessment answer key.
-- Human approval remains necessary before printing.
+Refined the extraction prompt to preserve the complete product
+name and added comparison against the combined approved product
+name and variant.
 
-## Database, Authentication and Approval Workflow
+### 7.2 Redundant Findings
 
-### Database Architecture
+A03 generated both a missing quantity finding and an uncertain
+font-size finding.
 
-Selected Neon PostgreSQL for persistent cloud storage
-and SQLAlchemy for database access.
+Correction:
 
-Implemented five related tables:
-- Users
-- Artworks
-- Artwork Versions
-- Review Decisions
-- Audit Events
+Updated validation to avoid redundant font-size findings when
+the corresponding declaration is missing.
 
-Artwork images are stored as binary data.
-AI extraction results and compliance findings are
-stored as JSON.
+### 7.3 Manufacturer Extraction
 
-### Authentication and Authorization
+The AI initially confused marketer information with manufacturer
+information in A10.
 
-- Implemented bcrypt password hashing.
-- Implemented JWT-based authentication.
-- Created six synthetic demonstration accounts.
-- Implemented server-side role-based permissions.
-- Passed all six authentication checks, including
-  invalid credentials and tampered JWT rejection.
+Correction:
 
-### Approval Workflow
+Updated the prompt to distinguish actual manufacturing
+declarations from marketing information.
 
-Implemented sequential approval stages:
+Fresh extraction detected the missing manufacturer details.
 
-Design Lead -> Brand Manager -> Regulatory ->
-Quality -> Print Vendor.
+### 7.4 Small MRP Text
 
-Enforced uploader restrictions, mandatory rejection
-comments, version numbering and approval order.
+The original A11 extraction returned Rs 449.
 
-Used PostgreSQL row-level locking to serialize
-artwork updates and a partial unique index to
-prevent multiple ready-for-print versions.
+Enlarging the entire image using Pillow also returned Rs 449.
 
-### Audit History
+Cropping and enlarging the MRP region returned Rs 649.
 
-Implemented append-only audit events through the
-application workflow, with SHA-256 hash chaining.
+Fixed crop coordinates were used only for experimentation and
+were not integrated into production validation.
 
-Recorded actors, actions, timestamps, review
-comments and stage durations.
+Implemented a human-review finding for unreliable small-print
+MRP extraction rather than treating it as a confirmed mismatch.
 
-### End-to-End Workflow Test
+### 7.5 Declaration Labels
 
-Successfully tested the original A02 artwork and
-its corrected A02_v2 version using live AI calls.
+Initial validation incorrectly rejected valid batch and expiry
+labels when the labels were extracted together with their values.
+
+Correction:
+
+Updated regular expressions to recognize valid label prefixes.
+
+### 7.6 API Rate Limits
+
+Groq output token rate limits interrupted some requests.
+
+Correction:
+
+Reduced maximum completion tokens and introduced extraction
+caching and waiting periods during batch processing.
+
+### 7.7 PostgreSQL Driver
+
+The initial database connection attempted to use a PostgreSQL
+driver that was not installed.
+
+Correction:
+
+Explicitly configured the postgresql+psycopg2 SQLAlchemy
+connection scheme.
+
+### 7.8 Frontend Theme and Navigation
+
+The initial frontend had inconsistent dark-mode presentation
+and insufficient separation between artwork inspection and
+assigned review responsibilities.
+
+Correction:
+
+Redesigned the interface, improved theme compatibility and
+separated the general artwork workspace from the My Reviews queue.
+
+### 7.9 Historical Product Specifications
+
+A mutable product master could cause older artworks to be
+interpreted against newer product specifications.
+
+Correction:
+
+Added specification version history and immutable-at-application-
+level snapshots for newly uploaded artwork versions.
+
+Added backend and frontend restrictions against approval using
+outdated specifications.
+
+### 7.10 Incomplete MRP Declaration Extraction
+
+During unseen artwork testing, the AI extracted:
+
+- mrp: Rs 799 equivalent numeric value
+- mrp_printed_label: MRP
+- mrp_relative_font_size: larger
+
+The actual printed declaration was MRP Rs 799.00.
+
+The AI correctly recognized the numerical price but did not
+preserve the complete printed declaration.
+
+This caused an additional MRP_FORMAT_INVALID finding even
+though the declaration format was valid.
+
+Decision:
+
+Retained the conservative validation logic rather than relaxing
+format checks immediately before submission.
+
+Relaxing the check could allow genuinely invalid declarations
+to pass.
+
+Targeted image extraction and secondary verification are
+recommended future improvements.
+
+---
+
+## 8. Batch Compliance Results
+
+| Metric | Result |
+|---|---:|
+| Required artworks processed | 12/12 |
+| Processing failures | 0 |
+| Total CSV rows | 23 |
+| Compliance and review findings | 20 |
+| Artworks with no detected findings | 3 |
+
+Detected findings include incorrect prices, incorrect quantities,
+missing declarations, ingredient issues, spelling issues,
+prohibited claims and font-size concerns.
+
+A02_v2 was excluded from the required batch CSV and retained
+for artwork revision testing.
+
+The official assessment answer key was unavailable.
+
+Therefore, the batch results are not presented as verified
+precision, recall or overall accuracy.
+
+---
+
+## 9. Database Architecture
+
+The final database contains seven application tables:
+
+| Table | Purpose |
+|---|---|
+| users | Authentication and role information |
+| artworks | Artwork registration and ownership |
+| artwork_versions | Images, findings and version status |
+| review_decisions | Reviewer decisions and durations |
+| audit_events | Traceable application activity |
+| products | Current approved product specifications |
+| product_specification_history | Historical specification changes |
+
+Implemented relational constraints and version numbering.
+
+Used PostgreSQL row-level locking to serialize artwork updates.
+
+A partial unique index prevents multiple READY_FOR_PRINT
+versions of the same artwork.
+
+Existing records created before product snapshot support may
+not contain an original historical snapshot.
+
+The application does not fabricate historical specifications.
+
+---
+
+## 10. Authentication and Authorization
+
+Implemented:
+
+- bcrypt password hashing.
+- JWT-based authentication.
+- Token expiry.
+- Server-side role-based authorization.
+- Seven synthetic demonstration accounts.
+- Restrictions on unauthorized uploads and review decisions.
+- Product administrator permissions.
+- Designer-only artwork creation.
+- Owner-only unfinished draft archiving.
+
+Authentication checks passed:
+
+1. Correct credentials accepted.
+2. Incorrect password rejected.
+3. Unknown user rejected.
+4. JWT generated and verified.
+5. Tampered JWT rejected.
+6. All five reviewer roles exist.
+
+Shared demonstration passwords are restricted to the synthetic
+assessment environment.
+
+Production account isolation, password management and login
+rate limiting remain future improvements.
+
+---
+
+## 11. Artwork Approval and Version Management
+
+The approval workflow follows this order:
+
+Design Lead -> Brand Manager -> Regulatory -> Quality ->
+Print Vendor.
+
+Implemented restrictions:
+
+- The artwork uploader cannot approve their own artwork.
+- Review stages cannot be skipped.
+- Artwork must undergo compliance inspection before review.
+- Rejection requires a comment.
+- Approval with existing findings requires justification.
+- Rejected artwork must be revised.
+- Revised artwork restarts the approval workflow.
+- Duplicate image uploads are blocked.
+- Outdated specifications block approval.
+- Only one version per artwork can be READY_FOR_PRINT.
+
+The application does not automatically approve an artwork
+based on AI findings.
+
+### End-to-End Test
+
+Tested A02 and its corrected A02_v2 version.
 
 Results:
-- Version 1 incorrect MRP detected.
-- Version 1 rejected with a mandatory comment.
-- Corrected Version 2 uploaded successfully.
-- Version 2 returned zero compliance findings.
-- All five sequential approvals completed.
+
+- Original MRP of Rs 499 detected against approved Rs 449.
+- Original artwork rejected with an explanatory comment.
+- Corrected artwork uploaded as version 2.
+- Corrected artwork returned zero detected findings.
+- All five sequential human approvals completed.
 - Version 2 reached READY_FOR_PRINT.
-- Version 1 rejection history preserved.
-- Unauthorized and invalid actions blocked.
-- Review durations recorded.
-- All 12 audit events passed integrity verification.
+- Version 1 rejection history remained available.
+- Review comments and stage durations were recorded.
 
-### Design Decisions and Limitations
+The complete workflow was tested through both backend
+integration and the final browser interface.
 
-- Shared demonstration password is used only for
-  synthetic test accounts.
-- AI processing is synchronous.
-- Human reviewers can approve AI findings with
-  a mandatory explanatory comment.
-- Audit history is tamper-evident, not tamper-proof.
-- Concurrent request testing, deliberate audit
-  tampering tests and replacement of an existing
-  approved version remain to be tested.
-- API-level authorization tests are still pending.
+---
 
-## FastAPI Backend and HTTP Integration Testing
+## 12. Audit History
 
-Implemented 18 REST API endpoints covering authentication,
-product master, artwork management, version management,
-compliance checking, approvals, audit history, dashboard
-metrics and CSV report downloads.
+Implemented append-only audit events through application
+workflow operations.
 
-Added image content validation, file size restrictions,
-image dimension limits and server-side authorization.
+Each event records relevant information including:
 
-Successfully completed 24 HTTP integration checks
-against the running FastAPI server.
+- Actor.
+- Action.
+- Artwork and version identifiers.
+- Timestamp.
+- Review decision and comments.
+- Specification information.
+- Previous event hash.
+- Current event hash.
+
+SHA-256 hash chaining is used to detect inconsistent or
+modified event histories.
+
+The final browser workflow produced 12 audit events.
+
+Audit verification returned:
+
+```json
+{
+    "valid": true,
+    "total_events": 12
+}
+```
+
+This confirms integrity of the tested event chain.
+
+The mechanism is tamper-evident, not tamper-proof against a
+privileged database administrator capable of rewriting the
+entire chain.
+
+Deliberate audit tampering tests remain future work.
+
+---
+
+## 13. FastAPI and HTTP Integration Testing
+
+Implemented REST API functionality for:
+
+- Authentication.
+- Health checks.
+- Product specifications.
+- Product specification history.
+- Artwork registration and archiving.
+- Version uploads.
+- Compliance inspection.
+- Image retrieval.
+- Review decisions.
+- Audit history.
+- Dashboard statistics.
+- CSV compliance report downloads.
+
+The initial API integration suite completed 24 HTTP checks.
+
+Verified database connectivity, authentication, image retrieval,
+review history, report exports, invalid input handling and
+authorization restrictions.
+
+Successful HTTP write operations were subsequently tested
+through the Streamlit frontend.
+
+The original API test script contains assumptions about the
+initial eight-product database and seeded artwork identifiers.
+
+These assumptions require updating before the entire original
+suite is reused against an expanded database.
+
+A final read-only HTTP regression check was performed against
+the completed browser workflow.
+
+Results:
+
+| Check | Result |
+|---|---|
+| Version 1 status | REJECTED |
+| Version 1 findings | 1 |
+| Version 2 status | READY_FOR_PRINT |
+| Version 2 findings | 0 |
+| Human approvals | 5/5 |
+| Audit events | 12 |
+| Audit integrity | Valid |
+
+---
+
+## 14. Product Specification Management
+
+The original CSV contains approved specifications for eight
+products.
+
+These specifications were imported into PostgreSQL.
+
+Added administrator functionality to:
+
+- Register new products.
+- Edit approved product specifications.
+- Record reasons for changes.
+- Maintain specification version numbers.
+- Preserve previous and updated values.
+- Compare historical specifications.
+- Detect outdated artwork specifications.
+
+Used an expected specification version during product updates
+to reject stale editing requests.
+
+### Product Management Integration Testing
+
+All 36 product management integration checks passed.
+
+Coverage included:
+
+- Administrator authentication.
+- Original product data retrieval.
+- Unauthorized product registration restrictions.
+- Product registration.
+- Duplicate product rejection.
+- Specification updates.
+- Stale update rejection.
+- Specification history preservation.
+- Unauthorized artwork creation restrictions.
+- Secure draft archiving.
+- Audit event preservation.
+- Original product data preservation.
+
+### Historical Snapshot Test
+
+Used a synthetic Vitamin E Face Serum product, TEST_P9.
+
+| Specification | MRP |
+|---|---:|
+| Version 1 | Rs 599 |
+| Version 2 | Rs 649 |
+| Version 3 | Rs 699 |
+
+An artwork was uploaded against specification version 2.
+
+The product master was subsequently updated to version 3.
 
 Verified:
-- Database connectivity
-- Valid and invalid login credentials
-- Missing and invalid JWT tokens
-- Product master retrieval
-- Dashboard metrics
-- Artwork and version history
-- Image retrieval
-- Review history and audit integrity
-- Compliance CSV downloads
-- Unauthorized artwork creation and uploads
-- Invalid image rejection
-- Invalid product and artwork handling
 
-All API integration checks passed.
+- Historical artwork snapshot retained Rs 649.
+- Current product master contained Rs 699.
+- Original compliance findings remained unchanged.
+- The application displayed an outdated specification warning.
+- Frontend approval was unavailable.
+- Direct API approval returned HTTP 409 Conflict.
+- The reviewer could reject the outdated artwork with a comment.
 
-The tests reused existing synthetic workflow records
-without additional AI API calls.
+This demonstrates that historical specifications are preserved
+and outdated artwork cannot be approved through the tested
+frontend or backend paths.
 
-Successful write operations through HTTP remain to be
-tested during frontend integration.
+Comprehensive concurrent product-update and approval testing
+remains pending.
 
-Production-grade account isolation, pagination and
-login rate limiting remain future improvements.
+---
+
+## 15. Frontend Workflow Verification
+
+Manually verified:
+
+- Designer artwork registration and upload.
+- AI inspection and compliance findings.
+- Raw extraction inspection.
+- Version comparison.
+- Reviewer-specific pending assignments.
+- Rejection comments.
+- Five-stage approval completion.
+- Review timing information.
+- Audit history and integrity verification.
+- Product administrator registration and editing.
+- Product specification history.
+- Historical snapshot comparison.
+- Unfinished draft archiving.
+
+Synthetic test records are retained for testing evidence.
+
+The interface provides filtering for synthetic products and
+certain synthetic artwork records.
+
+Some older test records may still appear in dashboard totals
+or artwork lists.
+
+A minor review-message inconsistency was identified when an
+outdated specification blocks approval. The general findings
+warning may still mention approval with justification.
+
+The actual approval restriction was verified successfully.
+
+---
+
+## 16. Final Regression Testing
+
+Python compilation completed without errors.
+
+Installed package dependency checks reported no broken
+requirements.
+
+Selected validation checks:
+
+| Test | Result |
+|---|---|
+| Original product master loading | 8 products |
+| Clean declaration formats | 0 findings |
+| Defective declaration formats | 6 findings |
+| Clean legibility test | 0 findings |
+| Defective legibility test | 3 findings |
+| Uncertain font sizes | 2 review warnings |
+| A02 MRP validation | 1 expected finding |
+| Authentication assertions | 6 passed |
+
+Some early validation scripts print findings for manual
+verification rather than using automated assertions.
+
+This distinction is retained to avoid overstating automated
+test coverage.
+
+---
+
+## 17. Unseen Artwork Testing
+
+Created a new synthetic packaging artwork using Pillow.
+
+Fixture:
+
+tests/fixtures/UNSEEN_P2_Test_Artwork.png
+
+The artwork was not part of the original assessment dataset.
+
+It contains fictional manufacturing information and four
+deliberately introduced compliance defects.
+
+### Expected Findings
+
+| Defect | Expected finding |
+|---|---|
+| Quantity 150 ml instead of 200 ml | NET_QUANTITY_MISMATCH |
+| MRP Rs 799 instead of Rs 449 | MRP_MISMATCH |
+| Missing Tocopherol | INGREDIENTS_MISSING |
+| Cures hair fall claim | PROHIBITED_MEDICAL_CLAIM |
+
+### Actual Results
+
+All four expected defects were detected.
+
+One additional MRP_FORMAT_INVALID finding was generated.
+
+Manual inspection confirmed that the printed MRP declaration
+format was valid.
+
+The additional finding was classified as a false positive
+caused by incomplete AI extraction.
+
+| Metric | Result |
+|---|---:|
+| True positives | 4 |
+| False positives | 1 |
+| False negatives | 0 |
+| Precision | 80% |
+| Recall | 100% |
+
+Precision = 4 / (4 + 1) = 80%
+
+Recall = 4 / (4 + 0) = 100%
+
+These results apply exclusively to this synthetic test image.
+
+They do not represent general application accuracy or performance
+against the official assessment answer key.
+
+The test artwork was rejected through the human approval
+workflow, and the reviewer comment documented the additional
+false positive.
+
+---
+
+## 18. Edge Cases and Error Handling
+
+Implemented or evaluated handling for:
+
+- Invalid login credentials.
+- Missing and invalid authentication tokens.
+- Invalid product codes.
+- Invalid artwork identifiers.
+- Unauthorized uploads.
+- Invalid image content.
+- File size and image dimension restrictions.
+- Duplicate artwork images.
+- Approval before AI inspection.
+- Unauthorized reviewer actions.
+- Skipped approval stages.
+- Missing rejection comments.
+- Repeated approval attempts.
+- Stale product specification updates.
+- Approval against outdated specifications.
+- Missing declarations.
+- Uncertain font-size extraction.
+- AI API errors and rate limits.
+
+Further testing is required for simultaneous requests,
+database outages, deliberate audit tampering and replacement
+of an already approved artwork version.
+
+---
+
+## 19. AI-Assisted Development
+
+ChatGPT was used as a development assistant for:
+
+- Understanding assessment requirements.
+- Planning architecture and implementation.
+- Generating and refining Python code.
+- Debugging errors.
+- Designing extraction prompts.
+- Developing validation logic.
+- Preparing test cases.
+- Improving the frontend.
+- Reviewing documentation and deployment configuration.
+
+Implementation decisions were evaluated through local execution,
+terminal outputs, database checks, API responses and browser tests.
+
+AI-generated suggestions were not treated as automatically correct.
+
+Examples requiring correction included:
+
+- Product name extraction.
+- Manufacturer and marketer differentiation.
+- Declaration label validation.
+- Small-print MRP extraction.
+- Redundant findings.
+- Frontend theme and navigation issues.
+- Outdated test assumptions.
+
+The implementation is intended to remain understandable and
+modifiable during the technical interview.
+
+---
+
+## 20. Running Costs
+
+The application was developed using free-tier services where
+available.
+
+| Service | Usage | Cost approach |
+|---|---|---|
+| Groq | Vision extraction and claim verification | Free-tier development usage |
+| Gemini | Provider comparison experiments | Free-tier experimentation |
+| Neon PostgreSQL | Persistent database | Free-tier database |
+| GitHub | Source control | Free repository hosting |
+| Backend hosting | FastAPI deployment | Pending final configuration |
+| Frontend hosting | Streamlit deployment | Pending final configuration |
+
+The intended demonstration running cost is zero paid
+infrastructure expenditure, subject to free-tier quotas.
+
+Actual final hosting configuration and costs must be confirmed
+after deployment.
+
+Production costs would depend on artwork volume, image size,
+AI usage, storage, database activity and hosting requirements.
+
+Extraction caching reduces repeated AI calls during batch
+processing.
+
+---
+
+## 21. Security and Deployment Considerations
+
+- Actual credentials are stored outside the repository.
+- .env is excluded through .gitignore.
+- .env.example documents required configuration.
+- Database connections use environment variables.
+- JWT authentication protects application endpoints.
+- Role permissions are enforced by the backend.
+- Image uploads are validated.
+- Synthetic demonstration accounts are used for assessment data.
+
+Git history checks found no commits containing the .env or
+Streamlit secrets file at their checked paths.
+
+This does not constitute a comprehensive secret scan.
+
+Production-grade account isolation, login throttling, secret
+rotation, monitoring and stronger operational security controls
+remain future improvements.
+
+---
+
+## 22. Known Limitations and Future Work
+
+### AI and Compliance
+
+- Small printed text can be misread.
+- Incomplete declaration extraction can cause false positives.
+- Font-size comparison is not a physical measurement.
+- Some ingredient and spelling findings overlap.
+- Semantic claim verification depends on AI availability.
+- Dynamic region detection and OCR-assisted highlighting
+  are not implemented.
+- Official answer-key accuracy remains unverified.
+
+### Engineering
+
+- AI processing is synchronous.
+- Background processing and retry queues are not implemented.
+- Comprehensive concurrency testing remains pending.
+- Database migration tooling is basic.
+- Images are stored directly in PostgreSQL.
+- Some integration tests depend on existing database records.
+- Automated test isolation requires improvement.
+
+### Product and Security
+
+- Shared demonstration accounts are not production-ready.
+- Audit history is tamper-evident rather than tamper-proof.
+- Approval notifications and reminders are not implemented.
+- Some historical versions lack specification snapshots.
+- Previously approved artworks are not automatically invalidated
+  when product specifications subsequently change.
+- Synthetic test record filtering can be improved.
+
+The priority was a functional, explainable assessment prototype
+rather than a complete production packaging management system.
+
+---
+
+## 23. Final Deliverables
+
+| Deliverable | Status |
+|---|---|
+| FastAPI backend | Implemented |
+| Streamlit frontend | Implemented |
+| PostgreSQL integration | Implemented |
+| Real third-party AI integration | Implemented |
+| Batch compliance report | Generated |
+| Artwork version management | Implemented |
+| Human approval workflow | Tested |
+| Product specification management | Tested |
+| Audit integrity verification | Tested |
+| Unseen artwork test | Completed |
+| Incremental Git history | Available |
+| README.md | Prepared |
+| BUILD_LOG.md | Prepared |
+| Public application deployment | Pending |
+| Public application verification | Pending |
+| Demonstration video | Pending |
+| Assessment submission | Pending |
+
+---
+
+## 24. Development Time
+
+The assessment recommended a development window of 10–15 hours.
+
+The implementation included additional product specification
+management, frontend refinement and manual end-to-end testing.
+
+Actual active development time must be confirmed by the developer
+before final submission.
+
+Elapsed calendar time is not equivalent to active development time.
+
+---
+
+## 25. Conclusion
+
+PackGuard AI demonstrates an end-to-end approach to packaging
+artwork compliance and version management.
+
+The system combines AI-assisted information extraction,
+deterministic validation, persistent product specifications,
+role-based approvals and traceable audit history.
+
+The original assessment dataset was processed successfully,
+the revised artwork approval workflow was completed, and an
+independently generated synthetic artwork was evaluated.
+
+The application preserves human responsibility for final
+printing decisions and explicitly documents its AI limitations.
+
+The next priority is public deployment and verification of
+the complete assessment deliverables.
