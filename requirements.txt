@@ -9,3 +9,5 @@ python-multipart==0.0.37
 Pillow==13.0.0
 bcrypt==5.1.0
 PyJWT==2.15.1
+streamlit==1.68.0
+requests==2.34.2

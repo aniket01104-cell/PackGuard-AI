@@ -183,3 +183,41 @@ Results:
   tampering tests and replacement of an existing
   approved version remain to be tested.
 - API-level authorization tests are still pending.
+
+## FastAPI Backend and HTTP Integration Testing
+
+Implemented 18 REST API endpoints covering authentication,
+product master, artwork management, version management,
+compliance checking, approvals, audit history, dashboard
+metrics and CSV report downloads.
+
+Added image content validation, file size restrictions,
+image dimension limits and server-side authorization.
+
+Successfully completed 24 HTTP integration checks
+against the running FastAPI server.
+
+Verified:
+- Database connectivity
+- Valid and invalid login credentials
+- Missing and invalid JWT tokens
+- Product master retrieval
+- Dashboard metrics
+- Artwork and version history
+- Image retrieval
+- Review history and audit integrity
+- Compliance CSV downloads
+- Unauthorized artwork creation and uploads
+- Invalid image rejection
+- Invalid product and artwork handling
+
+All API integration checks passed.
+
+The tests reused existing synthetic workflow records
+without additional AI API calls.
+
+Successful write operations through HTTP remain to be
+tested during frontend integration.
+
+Production-grade account isolation, pagination and
+login rate limiting remain future improvements.
