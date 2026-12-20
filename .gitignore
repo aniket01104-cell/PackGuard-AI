@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 
 # Python cache
 __pycache__/
@@ -22,8 +23,9 @@ venv/
 # Testing cache
 .pytest_cache/
 
-# Temporary files
+# Temporary files and backups
 *.log
+*.bak
 temp/
 uploads/
 
