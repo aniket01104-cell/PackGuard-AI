@@ -12,6 +12,7 @@ import streamlit as st
 
 from PIL import Image, ImageOps
 from dotenv import load_dotenv
+from product_management import product_management_page
 
 
 # ==================================================
@@ -52,6 +53,7 @@ REVIEW_ROLES = [
 
 ROLE_NAMES = {
     "DESIGNER": "Artwork Designer",
+    "PRODUCT_ADMIN": "Product Administrator",
     "DESIGN_LEAD": "Design Lead",
     "BRAND_MANAGER": "Brand Manager",
     "REGULATORY": "Regulatory Reviewer",
@@ -408,13 +410,33 @@ def display_image(version_id, caption=None):
         )
 
 
+# FINAL_FRONTEND_UPDATE
+
+def is_test_artwork(artwork):
+
+    product_code = str(
+        artwork.get("product_code", "")
+    ).upper()
+
+    return product_code.startswith("TEST_")
+
+
 def artwork_label(artwork):
 
     version = artwork.get("latest_version") or {}
 
+    if artwork.get("is_archived"):
+        label = "Archived Draft"
+
+    elif not version:
+        label = "Unfinished Draft"
+
+    else:
+        label = status_name(version.get("status"))
+
     return (
-        f"#{artwork['id']} · {artwork['title']} "
-        f"— {status_name(version.get('status'))}"
+        f"#{artwork['id']} · {artwork['title']}"
+        f" — {label}"
     )
 
 
@@ -528,7 +550,8 @@ def login_page():
                 ("brand_manager", "Brand Manager"),
                 ("regulatory", "Regulatory Reviewer"),
                 ("quality", "Quality Reviewer"),
-                ("print_vendor", "Print Vendor")
+                ("print_vendor", "Print Vendor"),
+                ("product_admin", "Product Administrator")
             ]:
 
                 st.write(f"`{username}` — {role}")
@@ -612,7 +635,7 @@ def dashboard_page():
                 args=("Artworks",)
             )
 
-    elif data["my_pending_reviews"]:
+    elif user["role"] in REVIEW_ROLES and data["my_pending_reviews"]:
 
         st.info(
             f"You have {data['my_pending_reviews']} "
@@ -811,6 +834,16 @@ def dashboard_page():
                     type="primary",
                     on_click=navigate,
                     args=("New Artwork",)
+                )
+
+            elif user["role"] == "PRODUCT_ADMIN":
+
+                st.button(
+                    "Manage Product Specifications",
+                    width="stretch",
+                    type="primary",
+                    on_click=navigate,
+                    args=("Product Master",)
                 )
 
             else:
@@ -1017,6 +1050,46 @@ def upload_image(artwork_id, key):
 # 7. NEW ARTWORK AND DRAFT RECOVERY
 # ==================================================
 
+
+
+def delete_draft_controls(artwork_id, location):
+
+    with st.expander("Delete Unfinished Draft"):
+
+        st.warning(
+            "This draft will be removed from active artworks. "
+            "Its audit history will remain preserved."
+        )
+
+        confirmed = st.checkbox(
+            "Confirm draft deletion",
+            key=f"delete_confirm_{location}_{artwork_id}"
+        )
+
+        if st.button(
+            "Delete Draft",
+            disabled=not confirmed,
+            key=f"delete_draft_{location}_{artwork_id}"
+        ):
+
+            result = api_request(
+                "DELETE",
+                f"/artworks/{artwork_id}"
+            )
+
+            if result:
+
+                st.session_state.new_artwork_id = None
+                st.session_state.pop("open_artwork_id", None)
+
+                st.session_state.flash_message = (
+                    "Unfinished draft removed. "
+                    "Audit history preserved."
+                )
+
+                st.rerun()
+
+
 def new_artwork_page():
 
     hero(
@@ -1060,6 +1133,7 @@ def new_artwork_page():
         )
 
         upload_image(existing_id, f"new_{existing_id}")
+        delete_draft_controls(existing_id, "new")
 
         if st.button("Back to Artwork Registration"):
 
@@ -1152,7 +1226,112 @@ def new_artwork_page():
 # 8. COMPLIANCE INSPECTOR
 # ==================================================
 
+
+
+def specification_panel(version):
+
+    snapshot = version.get("product_snapshot")
+    current = version.get("current_product")
+
+    if version.get("specification_outdated"):
+
+        st.error(
+            "OUTDATED PRODUCT SPECIFICATION — "
+            "This artwork must not be treated as approved "
+            "against the current product specifications. "
+            "A revised artwork and new approvals are required."
+        )
+
+    if not snapshot:
+
+        st.info(
+            "No historical specification snapshot is available "
+            "for this legacy artwork version."
+        )
+
+        return
+
+    st.caption(
+        f"Checked against specification version "
+        f"{snapshot.get('specification_version', 'Unknown')}"
+    )
+
+    with st.expander("Approved Product Specification Snapshot"):
+
+        st.write(
+            "**Product:**",
+            snapshot.get("product_name")
+        )
+
+        left, right = st.columns(2)
+
+        left.metric(
+            "Approved MRP",
+            f"₹{float(snapshot['mrp_inr']):,.2f}"
+        )
+
+        right.metric(
+            "Approved Quantity",
+            snapshot.get("net_quantity")
+        )
+
+        st.markdown("**Approved Ingredients — Required Order**")
+
+        for number, ingredient in enumerate(
+            snapshot.get("ingredients", []), 1
+        ):
+
+            st.write(f"{number}. {ingredient}")
+
+        st.markdown("**Approved Marketing Claims**")
+
+        for claim in snapshot.get("approved_claims", []):
+
+            st.write(f"• {claim}")
+
+        st.caption(
+            "This snapshot preserves the approved product "
+            "specifications captured at artwork upload."
+        )
+
+    if current and version.get("specification_outdated"):
+
+        with st.expander("Compare With Current Specification"):
+
+            rows = []
+
+            for key, label in [
+                ("product_name", "Product Name"),
+                ("variant", "Variant"),
+                ("mrp_inr", "MRP"),
+                ("net_quantity", "Net Quantity"),
+                ("ingredients", "Ingredients"),
+                ("approved_claims", "Marketing Claims")
+            ]:
+
+                previous = snapshot.get(key)
+                updated = current.get(key)
+
+                if previous != updated:
+
+                    rows.append({
+                        "Field": label,
+                        "Artwork Specification": str(previous),
+                        "Current Specification": str(updated)
+                    })
+
+            if rows:
+
+                st.dataframe(
+                    pd.DataFrame(rows),
+                    hide_index=True,
+                    width="stretch"
+                )
+
+
 def compliance_panel(version):
+
+    specification_panel(version)
 
     findings = version.get("compliance_findings")
 
@@ -1349,6 +1528,67 @@ def approval_timeline(version):
             """)
 
 
+def previous_reviewer_decisions(version):
+
+    st.subheader("Previous Reviewer Decisions")
+
+    reviews = api_request(
+        "GET",
+        f"/versions/{version['id']}/reviews"
+    )
+
+    if reviews is None:
+        return
+
+    completed = [
+        review for review in reviews
+        if review["stage"] < version["current_stage"]
+    ]
+
+    if not completed:
+
+        st.info(
+            "No previous reviewer decisions. "
+            "You are the first reviewer for this version."
+        )
+
+        return
+
+    for review in sorted(
+        completed,
+        key=lambda item: item["stage"]
+    ):
+
+        approved = review["decision"] == "APPROVE"
+
+        css_class = (
+            "timeline-approved"
+            if approved else "timeline-rejected"
+        )
+
+        decision = "Approved" if approved else "Rejected"
+
+        render_html(f"""
+            <div class="timeline-item {css_class}">
+                <strong>
+                    {safe(role_name(review['reviewer_role']))}
+                    — {decision}
+                </strong>
+                <p>
+                    Reviewer: {safe(review['reviewer_name'])}
+                    <br>
+                    Date: {safe(format_date(review['decided_at']))}
+                    <br>
+                    Time taken:
+                    {safe(format_duration(review['duration_seconds']))}
+                </p>
+                <p>
+                    Comments: {safe(review['comment'] or '—')}
+                </p>
+            </div>
+        """)
+
+
 def can_review(version):
 
     user = st.session_state.user
@@ -1372,6 +1612,12 @@ def review_controls(version):
     with st.container(border=True):
 
         st.subheader("Your Review Decision")
+
+        if version.get("specification_outdated"):
+            st.error(
+                "The product specification has changed. "
+                "Reject this version and request a revision."
+            )
 
         st.caption(
             ROLE_RESPONSIBILITIES.get(user["role"], "")
@@ -1401,7 +1647,8 @@ def review_controls(version):
 
             decision = st.radio(
                 "Decision",
-                ["APPROVE", "REJECT"],
+                (["REJECT"] if version.get("specification_outdated")
+                 else ["APPROVE", "REJECT"]),
                 index=None,
                 format_func=lambda value: (
                     "Approve & Forward"
@@ -1621,7 +1868,7 @@ def version_comparison(versions):
 # 11. ARTWORK WORKSPACE
 # ==================================================
 
-def artwork_workspace(artwork_id):
+def artwork_workspace(artwork_id, review_mode=False):
 
     artwork = api_request(
         "GET",
@@ -1641,6 +1888,58 @@ def artwork_workspace(artwork_id):
     versions = artwork["versions"]
     user = st.session_state.user
 
+    if review_mode:
+
+        if not versions:
+            st.info("No version available for review.")
+            return
+
+        version = api_request(
+            "GET",
+            f"/versions/{versions[0]['id']}"
+        )
+
+        if not version:
+            return
+
+        if not can_review(version):
+            st.info("This artwork is no longer assigned to you.")
+            return
+
+        status_badge(version["status"])
+
+        st.caption(
+            f"Version {version['version_number']} · "
+            f"Assigned to {role_name(user['role'])}"
+        )
+
+        left, right = st.columns([1.5, 1])
+
+        with left:
+
+            st.subheader("Artwork Preview")
+
+            display_image(
+                version["id"],
+                version["filename"]
+            )
+
+        with right:
+
+            st.subheader("Compliance Results")
+
+            compliance_panel(version)
+
+        st.divider()
+
+        previous_reviewer_decisions(version)
+
+        st.divider()
+
+        review_controls(version)
+
+        return
+
     is_owner = (
         user["role"] == "DESIGNER"
         and artwork["created_by"] == user["id"]
@@ -1656,6 +1955,7 @@ def artwork_workspace(artwork_id):
                 artwork_id,
                 f"first_{artwork_id}"
             )
+            delete_draft_controls(artwork_id, "workspace")
 
         return
 
@@ -1752,9 +2052,15 @@ def artwork_workspace(artwork_id):
     if can_review(version):
 
         st.info(
-            "This artwork is assigned to you. "
-            "Inspect the image and AI findings below, "
-            "then submit your review decision."
+            "This version is awaiting your review. "
+            "Open My Reviews to submit a decision."
+        )
+
+        st.button(
+            "Go to My Reviews",
+            on_click=navigate,
+            args=("My Reviews",),
+            key=f"go_review_{version_id}"
         )
 
     tabs = [
@@ -1763,8 +2069,16 @@ def artwork_workspace(artwork_id):
         "Version Comparison"
     ]
 
-    if is_owner:
+    if is_owner and versions[0]["status"] in (
+        "REJECTED",
+        "READY_FOR_PRINT"
+    ):
         tabs.append("Upload Revision")
+
+    tab_key = f"workspace_tab_{artwork_id}"
+
+    if st.session_state.get(tab_key) not in tabs:
+        st.session_state.pop(tab_key, None)
 
     selected_tab = st.radio(
         "Workspace section",
@@ -1793,7 +2107,12 @@ def artwork_workspace(artwork_id):
 
             compliance_panel(version)
 
-        review_controls(version)
+        if user["role"] in REVIEW_ROLES:
+
+            st.caption(
+                "Read-only inspection workspace. "
+                "Review decisions are submitted in My Reviews."
+            )
 
     elif selected_tab == "Approval Timeline":
 
@@ -1856,18 +2175,22 @@ def artwork_workspace(artwork_id):
 
 def artworks_page(only_pending=False):
 
+    user = st.session_state.user
+
+    prefix = "reviews" if only_pending else "all"
+
     if only_pending:
 
         hero(
             "My Reviews",
-            "Inspect artwork currently assigned to your role."
+            "Your assigned artwork inspections and approval decisions."
         )
 
     else:
 
         hero(
             "Artwork Workspace",
-            "Search, inspect and manage packaging versions."
+            "Browse artwork history, compliance results and revisions."
         )
 
     artworks = api_request("GET", "/artworks")
@@ -1875,13 +2198,20 @@ def artworks_page(only_pending=False):
     if artworks is None:
         return
 
-    user = st.session_state.user
+    include_tests = st.checkbox(
+        "Include synthetic test artworks",
+        value=False,
+        key=f"include_tests_{prefix}"
+    )
+
+    if not include_tests:
+
+        artworks = [
+            artwork for artwork in artworks
+            if not is_test_artwork(artwork)
+        ]
 
     if only_pending:
-
-        st.caption(
-            ROLE_RESPONSIBILITIES.get(user["role"], "")
-        )
 
         artworks = [
             artwork for artwork in artworks
@@ -1891,13 +2221,28 @@ def artworks_page(only_pending=False):
             and artwork["latest_version"]["uploaded_by"] != user["id"]
         ]
 
+        left, right = st.columns(2)
+
+        left.metric("Awaiting Your Review", len(artworks))
+
+        right.metric(
+            "Your Approval Stage",
+            f"{REVIEW_ROLES.index(user['role']) + 1} of 5"
+        )
+
+        st.markdown("**Your review responsibility**")
+
+        st.write(
+            ROLE_RESPONSIBILITIES.get(user["role"], "")
+        )
+
         if not artworks:
 
             st.success("Your review queue is currently empty.")
 
-            st.write(
-                "Artwork appears here after the AI check "
-                "and any preceding approval stages are completed."
+            st.caption(
+                "New assignments appear here when the preceding "
+                "workflow stages are completed."
             )
 
             st.button(
@@ -1908,37 +2253,41 @@ def artworks_page(only_pending=False):
 
             return
 
-    left, right = st.columns([2, 1])
-
-    prefix = "reviews" if only_pending else "all"
-
-    with left:
+        st.subheader("Pending Review Queue")
 
         search = st.text_input(
-            "Search artworks",
+            "Search assigned artworks",
             placeholder="Search by title or product code",
-            key=f"search_{prefix}"
+            key="search_reviews"
         )
 
-    with right:
+        selected_status = "All"
 
-        status_options = (
-            ["All", "UNDER_REVIEW"]
-            if only_pending
-            else ["All", "DRAFT"] + list(STATUS_NAMES)
-        )
+    else:
 
-        selected_status = st.selectbox(
-            "Filter by status",
-            status_options,
-            format_func=lambda status: (
-                "Draft — No Image"
-                if status == "DRAFT"
-                else status if status == "All"
-                else status_name(status)
-            ),
-            key=f"filter_{prefix}"
-        )
+        left, right = st.columns([2, 1])
+
+        with left:
+
+            search = st.text_input(
+                "Search artworks",
+                placeholder="Search by title or product code",
+                key="search_all"
+            )
+
+        with right:
+
+            selected_status = st.selectbox(
+                "Filter by status",
+                ["All", "DRAFT"] + list(STATUS_NAMES),
+                format_func=lambda status: (
+                    "Unfinished Draft"
+                    if status == "DRAFT"
+                    else status if status == "All"
+                    else status_name(status)
+                ),
+                key="filter_all"
+            )
 
     filtered = []
 
@@ -1947,8 +2296,7 @@ def artworks_page(only_pending=False):
         version = artwork.get("latest_version") or {}
 
         search_text = (
-            artwork["title"] + " "
-            + artwork["product_code"]
+            artwork["title"] + " " + artwork["product_code"]
         ).lower()
 
         if search.lower() not in search_text:
@@ -1969,6 +2317,7 @@ def artworks_page(only_pending=False):
     if not filtered:
 
         st.info("No matching artworks found.")
+
         return
 
     artwork_map = {
@@ -1977,6 +2326,30 @@ def artworks_page(only_pending=False):
     }
 
     ids = list(artwork_map)
+
+    if only_pending:
+
+        rows = []
+
+        for artwork in filtered:
+
+            version = artwork["latest_version"]
+
+            rows.append({
+                "Artwork": artwork["title"],
+                "Product": artwork["product_code"],
+                "Version": version["version_number"],
+                "AI Findings": version.get("finding_count"),
+                "Assigned Since": format_date(
+                    version.get("stage_started_at")
+                )
+            })
+
+        st.dataframe(
+            pd.DataFrame(rows),
+            hide_index=True,
+            width="stretch"
+        )
 
     preferred = st.session_state.pop(
         "open_artwork_id", None
@@ -1994,7 +2367,8 @@ def artworks_page(only_pending=False):
         del st.session_state[widget_key]
 
     selected = st.selectbox(
-        "Open artwork",
+        "Select artwork to review"
+        if only_pending else "Open artwork",
         ids,
         format_func=lambda aid: artwork_label(artwork_map[aid]),
         key=widget_key
@@ -2002,7 +2376,10 @@ def artworks_page(only_pending=False):
 
     st.divider()
 
-    artwork_workspace(selected)
+    artwork_workspace(
+        selected,
+        review_mode=only_pending
+    )
 
 
 # ==================================================
@@ -2019,8 +2396,37 @@ def audit_page():
 
     artworks = api_request("GET", "/artworks")
 
+    include_archived = st.checkbox(
+        "Include archived drafts",
+        value=False
+    )
+
+    if include_archived and artworks is not None:
+
+        archived = api_request(
+            "GET",
+            "/artworks/archived"
+        )
+
+        if archived is not None:
+
+            artworks = artworks + archived
+
     if artworks is None:
         return
+
+    include_tests = st.checkbox(
+        "Include synthetic test artworks",
+        value=False,
+        key="audit_include_tests"
+    )
+
+    if not include_tests:
+
+        artworks = [
+            artwork for artwork in artworks
+            if not is_test_artwork(artwork)
+        ]
 
     if not artworks:
 
@@ -2116,101 +2522,12 @@ def audit_page():
 
 def product_master_page():
 
-    hero(
-        "Product Master",
-        "Approved product specifications used "
-        "by the AI compliance engine."
+    product_management_page(
+        api_request,
+        hero,
+        format_date
     )
 
-    products = api_request("GET", "/products")
-
-    if products is None:
-        return
-
-    st.info(
-        "Read-only approved product reference data. "
-        "New products and authorized specification changes "
-        "must be added to the product master before checking."
-    )
-
-    st.metric("Registered Products", len(products))
-
-    search = st.text_input(
-        "Search products",
-        placeholder="Search by product name or code"
-    )
-
-    filtered = [
-        product for product in products
-        if search.lower() in (
-            product["product_code"] + " "
-            + product["product_name"]
-        ).lower()
-    ]
-
-    if not filtered:
-
-        st.info("No matching products.")
-        return
-
-    summary = [
-        {
-            "Code": product["product_code"],
-            "Product": product["product_name"],
-            "Net Quantity": product["net_quantity"],
-            "Approved MRP (INR)": product["mrp_inr"]
-        }
-        for product in filtered
-    ]
-
-    st.dataframe(
-        pd.DataFrame(summary),
-        hide_index=True,
-        width="stretch"
-    )
-
-    for product in filtered:
-
-        with st.expander(
-            f"{product['product_code']} — "
-            f"{product['product_name']}"
-        ):
-
-            st.write(
-                f"**Variant:** {product.get('variant') or '—'}"
-            )
-
-            left, right = st.columns(2)
-
-            left.metric(
-                "Approved MRP",
-                f"₹{product['mrp_inr']:,.2f}"
-            )
-
-            right.metric(
-                "Net Quantity",
-                product["net_quantity"]
-            )
-
-            st.markdown("**Approved Ingredients — Required Order**")
-
-            for i, ingredient in enumerate(
-                product.get("ingredients_in_order") or [],
-                start=1
-            ):
-
-                st.write(f"{i}. {ingredient}")
-
-            st.markdown("**Approved Marketing Claims**")
-
-            for claim in product.get("approved_claims") or []:
-
-                st.write(f"• {claim}")
-
-
-# ==================================================
-# 15. SIDEBAR AND MAIN APPLICATION
-# ==================================================
 
 def main():
 
@@ -2230,7 +2547,7 @@ def main():
 
         pages.append(("New Artwork", "＋"))
 
-    else:
+    elif user["role"] in REVIEW_ROLES:
 
         pages.append(("My Reviews", "✓"))
 
@@ -2323,7 +2640,7 @@ def main():
                     Aniket Pingle
                 </strong>
                 <div style="font-size:10px;color:#E9CBDC;">
-                    PackGuard AI · Version 1.0
+                    PackGuard AI · Version 1.1
                 </div>
             </div>
         """)
