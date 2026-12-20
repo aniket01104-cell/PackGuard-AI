@@ -27,3 +27,80 @@ Limitations:
 - Missing field detection and font-size validation
   require further testing.
 - Only two artworks were used for provider selection.
+
+## Compliance Engine and Batch Validation
+
+### Implementation
+
+- Built a reusable AI vision extraction module using Groq.
+- Implemented deterministic validation for mandatory
+  declarations, product master comparisons, ingredients,
+  declaration formats, font sizes and prohibited claims.
+- Used AI semantic verification for unmatched marketing claims.
+- Added extraction caching to reduce repeated API calls.
+- Generated the required output/check_results.csv.
+
+### Problems Encountered and Corrections
+
+1. Product Name Extraction:
+   The AI separated SPF 50 from the main product name in A06.
+   Improved the extraction prompt and added an exact combined
+   product name and variant comparison.
+
+2. Redundant Findings:
+   A03 generated both a missing quantity finding and an
+   uncertain font-size finding. Updated the validator to
+   avoid redundant findings for missing declarations.
+
+3. Manufacturer Extraction:
+   The AI confused marketer details with manufacturer
+   details in A10. Updated the prompt to distinguish them.
+   Fresh extraction successfully detected the missing
+   manufacturer information.
+
+4. Small MRP Text:
+   The original A11 extraction returned Rs 449.
+   Enlarging the full image using Pillow also returned Rs 449.
+   Cropping and enlarging the MRP region returned Rs 649.
+
+   Fixed crop coordinates were used only for experimentation,
+   not in the production validation logic.
+
+   Implemented a human-review finding for small-print MRP
+   values instead of treating unreliable extraction as a
+   confirmed price mismatch.
+
+5. Declaration Labels:
+   Initial validation incorrectly rejected valid batch and
+   expiry labels when extracted together with their values.
+   Updated the regular expressions to recognize valid
+   label prefixes.
+
+6. API Rate Limits:
+   Encountered Groq output token rate limits.
+   Reduced maximum completion tokens and introduced
+   extraction caching and waiting periods.
+
+### Final Batch Results
+
+- Required artworks processed: 12/12
+- Processing failures: 0
+- Total CSV rows: 23
+- Compliance and review findings: 20
+- Artworks with no detected findings: 3
+- Revised A02_v2 excluded from the required batch CSV
+  and retained for version workflow testing.
+
+### Known Limitations
+
+- AI vision may misread extremely small printed text.
+- Dynamic MRP region detection is not yet implemented.
+- Font-size comparison is AI-based rather than a precise
+  physical measurement.
+- Some spelling and ingredient findings overlap.
+- Cached extractions may require refreshing after prompt changes.
+- Semantic verification remains subject to API availability
+  and rate limits.
+- Detection accuracy has not been measured against the
+  official assessment answer key.
+- Human approval remains necessary before printing.

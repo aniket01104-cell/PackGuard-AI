@@ -1,0 +1,44 @@
+{
+    "brand": "PILGRIM",
+    "product_name": "10% Niacinamide Face Serum",
+    "product_variant": "with Zinc",
+    "net_quantity": null,
+    "mrp": "Rs 549.00",
+    "inclusive_of_all_taxes_declaration": "(inclusive of all taxes)",
+    "batch_number": "PGB2611A",
+    "manufacturing_date": "11/2026",
+    "expiry_date": "10/2028",
+    "manufacturer_name_and_address": "Sunline Cosmetics Pvt. Ltd., Plot 14, MIDC Phase 2, Talaja, Raigad 410208, Maharashtra",
+    "manufacturing_licence_number": "MH/COS/2024/1187",
+    "customer_care_email": "care@example.com",
+    "customer_care_phone": "1 800-000-0000",
+    "ingredients": [
+        "Aqua",
+        "Niacinamide",
+        "Zinc PCA",
+        "Glycerin",
+        "Pentylene Glycol",
+        "Xanthan Gum",
+        "Phenoxyethanol"
+    ],
+    "directions_for_use": "Apply 2-3 drops on clean skin or scalp. Use daily. For external use only.",
+    "cautions": "Do a patch test before use. Avoid contact with eyes. Keep out of reach of children. Store in a cool, dry place.",
+    "marketing_claims": [
+        "Helps reduce the look of pores",
+        "Controls excess oil",
+        "Fragrance free"
+    ],
+    "mrp_printed_label": "MRP Rs 549.00",
+    "net_quantity_printed_text": null,
+    "batch_printed_label": "Batch No.:",
+    "expiry_printed_label": "Use before:",
+    "tax_declaration_next_to_mrp": true,
+    "mrp_relative_font_size": "larger",
+    "net_quantity_relative_font_size": "uncertain",
+    "section_headings": [
+        "DIRECTIONS",
+        "INGREDIENTS",
+        "CAUTION"
+    ],
+    "spelling_issues": []
+}

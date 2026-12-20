@@ -1,0 +1,45 @@
+{
+    "brand": "PILGRIM",
+    "product_name": "Matte Sunscreen",
+    "product_variant": "SPF 50",
+    "net_quantity": "50 g",
+    "mrp": "Rs 499.00",
+    "inclusive_of_all_taxes_declaration": "(Inclusive of all taxes)",
+    "batch_number": null,
+    "manufacturing_date": "11/2026",
+    "expiry_date": null,
+    "manufacturer_name_and_address": "Sunline Cosmetics Pvt. Ltd., Plot 14, MIDC Phase 2, Taloja, Raigad 410208, Maharashtra",
+    "manufacturing_licence_number": "MH/COS/2024/1187",
+    "customer_care_email": "care@example.com",
+    "customer_care_phone": "1800-000-0000",
+    "ingredients": [
+        "Aqua",
+        "Ethylhexyl Methoxycinnamate",
+        "Zinc Oxide",
+        "Titanium Dioxide",
+        "Glycerin",
+        "Silica",
+        "Niacinamide",
+        "Phenoxyethanol"
+    ],
+    "directions_for_use": "Apply 2-3 drops on clean skin or scalp. Use daily. For external use only.",
+    "cautions": "Do a patch test before use. Avoid contact with eyes. Keep out of reach of children. Store in a cool, dry place.",
+    "marketing_claims": [
+        "SPF 50 PA++++",
+        "No white cast",
+        "Matte finish"
+    ],
+    "mrp_printed_label": "MRP Rs 499.00",
+    "net_quantity_printed_text": "Net Qty: 50 g",
+    "batch_printed_label": null,
+    "expiry_printed_label": null,
+    "tax_declaration_next_to_mrp": true,
+    "mrp_relative_font_size": "larger",
+    "net_quantity_relative_font_size": "larger",
+    "section_headings": [
+        "DIRECTIONS",
+        "INGREDIENTS",
+        "CAUTION"
+    ],
+    "spelling_issues": []
+}

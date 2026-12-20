@@ -28,7 +28,23 @@ def validate_mandatory(extracted, product):
         })
 
     # Rule 1.1 - Product name
-    if normalize_text(extracted.get("product_name")) != normalize_text(product["product_name"]):
+    printed_name = normalize_text(
+        extracted.get("product_name")
+    )
+
+    printed_variant = normalize_text(
+        extracted.get("product_variant")
+    )
+
+    approved_name = normalize_text(
+        product["product_name"]
+    )
+
+    combined_name = normalize_text(
+        f"{printed_name} {printed_variant}"
+    )
+
+    if approved_name not in (printed_name, combined_name):
 
         add_error(
             "1.1",
@@ -36,6 +52,7 @@ def validate_mandatory(extracted, product):
             f"Expected {product['product_name']}, "
             f"found {extracted.get('product_name')}"
         )
+
 
     # Rule 1.2 - Net quantity
     if normalize_text(extracted.get("net_quantity")) != normalize_text(product["net_quantity"]):
@@ -50,7 +67,29 @@ def validate_mandatory(extracted, product):
     # Rule 1.3 - MRP
     printed_mrp = extract_price(extracted.get("mrp"))
 
-    if printed_mrp != product["mrp_inr"]:
+    mrp_font_size = normalize_text(
+        extracted.get("mrp_relative_font_size")
+    )
+
+    if printed_mrp is None:
+
+        add_error(
+            "1.3",
+            "MRP_REVIEW_REQUIRED",
+            "MRP is missing or unreadable."
+        )
+
+    elif mrp_font_size == "smaller":
+
+        add_error(
+            "1.3",
+            "MRP_REVIEW_REQUIRED",
+            f"AI extracted Rs {printed_mrp}, but the "
+            "small printed text requires human verification. "
+            f"Approved MRP: Rs {product['mrp_inr']}."
+        )
+
+    elif printed_mrp != product["mrp_inr"]:
 
         add_error(
             "1.3",
@@ -204,8 +243,20 @@ def validate_legibility(extracted):
     ]
 
     for field, label, error_type in font_fields:
-
+        declaration_field = (
+            "mrp"
+            if field == "mrp_relative_font_size"
+            else "net_quantity"
+        )
         size = normalize_text(extracted.get(field))
+        if (
+            declaration_field in extracted
+            and not normalize_text(
+                extracted.get(declaration_field)
+            )
+            and size != "smaller"
+        ):
+            continue
 
         if size == "smaller":
 

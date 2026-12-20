@@ -1,0 +1,24 @@
+artwork,error_type,detail
+A01,NONE,No compliance findings detected.
+A02,MRP_MISMATCH,"Rule 1.3: Expected Rs 449.0, found Rs 499.00"
+A03,NET_QUANTITY_MISMATCH,"Rule 1.2: Expected 30 ml, found None"
+A04,PROHIBITED_MEDICAL_CLAIM,Rule 3.2: Claim 'Cures hair fall in 2 weeks' contains prohibited wording: cures.
+A04,PROHIBITED_ABSOLUTE_CLAIM,"Rule 3.3: Claim '100% guaranteed results' contains prohibited wording: 100%, guaranteed."
+A05,INGREDIENTS_MISSING,Rule 1.11: Missing approved ingredients: ascorbyl glucoside.
+A06,BATCH_NUMBER_MISSING,Rule 1.5: Batch number is missing or unreadable.
+A06,EXPIRY_DATE_MISSING,Rule 1.7: Expiry date is missing or unreadable.
+A07,PRODUCT_NAME_MISMATCH,"Rule 1.1: Expected 10% Niacinamide Face Serum, found 10% Niacinamde Face Serum"
+A07,INGREDIENTS_MISSING,Rule 1.11: Missing approved ingredients: niacinamide.
+A07,UNEXPECTED_INGREDIENTS,Rule 1.11: Unexpected ingredients: niacinamde.
+A07,SPELLING_ERROR,Rule 2.2: Found 'Niacinamde' instead of 'Niacinamide' at Product Name and Ingredients.
+A07,SPELLING_ERROR,Rule 2.2: Found 'DIRECTIONNS' instead of 'DIRECTIONS' at Section Heading.
+A08,NONE,No compliance findings detected.
+A09,NET_QUANTITY_MISMATCH,"Rule 1.2: Expected 200 ml, found 200 g"
+A10,MANUFACTURER_DETAILS_MISSING,Rule 1.8: Manufacturer name and address are missing.
+A10,LICENCE_NUMBER_MISSING,Rule 1.9: Manufacturing licence number is missing or unreadable.
+A10,CUSTOMER_CARE_MISSING,Rule 1.10: Both customer care email and phone are missing.
+A11,MRP_REVIEW_REQUIRED,"Rule 1.3: AI extracted Rs 449.0, but the small printed text requires human verification. Approved MRP: Rs 649.0."
+A11,MRP_FORMAT_INVALID,Rule 1.3: Incorrect or unreadable MRP format: mrp
+A11,TAX_DECLARATION_MISSING,Rule 1.4: Inclusive of all taxes declaration is missing.
+A11,MRP_FONT_TOO_SMALL,Rule 2.1: MRP text is smaller than the ingredient list text.
+A12,NONE,No compliance findings detected.

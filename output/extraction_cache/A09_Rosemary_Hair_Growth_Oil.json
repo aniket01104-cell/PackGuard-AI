@@ -1,0 +1,42 @@
+{
+    "brand": "PILGRIM",
+    "product_name": "Rosemary Hair Growth Oil",
+    "product_variant": "with Biotin & Castor Oil",
+    "net_quantity": "200 g",
+    "mrp": "Rs 449.00",
+    "inclusive_of_all_taxes_declaration": "(Inclusive of all taxes)",
+    "batch_number": "PGB2611A",
+    "manufacturing_date": "11/2026",
+    "expiry_date": "10/2028",
+    "manufacturer_name_and_address": "Sunline Cosmetics Pvt. Ltd., Plot 14, MIDC Phase 2, Taloja, Raigad 410208, Maharashtra",
+    "manufacturing_licence_number": "MH/COS/2024/1187",
+    "customer_care_email": "care@example.com",
+    "customer_care_phone": "1800-000-0000",
+    "ingredients": [
+        "Ricinus Communis (Castor) Seed Oil",
+        "Rosmarinus Officinalis (Rosemary) Leaf Oil",
+        "Cocos Nucifera Oil",
+        "Biotin",
+        "Tocopherol"
+    ],
+    "directions_for_use": "Apply 2-3 drops on clean skin or scalp. Use daily. For external use only.",
+    "cautions": "Do a patch test before use. Avoid contact with eyes. Keep out of reach of children. Store in a cool, dry place.",
+    "marketing_claims": [
+        "Nourishes the scalp",
+        "Reduces hair breakage",
+        "Non-greasy formula"
+    ],
+    "mrp_printed_label": "MRP Rs 449.00",
+    "net_quantity_printed_text": "200 g",
+    "batch_printed_label": "Batch No.: PGB2611A",
+    "expiry_printed_label": "Use before: 10/2028",
+    "tax_declaration_next_to_mrp": true,
+    "mrp_relative_font_size": "larger",
+    "net_quantity_relative_font_size": "larger",
+    "section_headings": [
+        "DIRECTIONS",
+        "INGREDIENTS",
+        "CAUTION"
+    ],
+    "spelling_issues": []
+}

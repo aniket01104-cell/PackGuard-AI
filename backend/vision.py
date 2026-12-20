@@ -4,6 +4,8 @@ import base64
 from pathlib import Path
 from dotenv import load_dotenv
 from groq import Groq
+from io import BytesIO
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
@@ -50,12 +52,22 @@ Extract the information using exactly these JSON keys:
 
 Instructions:
 - Extract only information visible in the artwork.
-- Separate the brand, product name and product variant.
-- Do not include the brand or variant in the product name.
+- Separate the brand, full product name and product variant.
+- Preserve the complete product title, including SPF ratings,
+  percentages and numbers that are part of the main title.
+- Include all lines of the main product title.
+- Treat separately printed subtitles as product variants.
+- Do not include the brand in the product name.
 - Preserve original spelling, including spelling mistakes.
 - Preserve ingredients in their printed order.
 - Do not correct incorrect prices or quantities.
 - Do not invent missing information.
+- Distinguish the manufacturer from the marketer.
+- Extract manufacturer details only from the actual
+  manufacturing declaration.
+- Do not use the marketed-by company or address as
+  a substitute for missing manufacturer details.
+- Return null if manufacturer details are absent.
 - Use null for missing or unreadable text fields.
 - Use empty lists for missing ingredients or claims.
 - Do not classify product variants as marketing claims.
@@ -63,7 +75,11 @@ Instructions:
 
 Additional visual inspection requirements:
 
-- Extract the exact printed labels for MRP, batch number
+- Extract the complete printed MRP declaration, including
+  its label, currency symbol or abbreviation, and amount.
+- Carefully inspect small MRP text before reading its value.
+- Never guess an unreadable price. Return null instead.
+- Extract the exact printed labels for batch number
   and expiry date.
 - Preserve the exact printed net quantity text.
 - Set tax_declaration_next_to_mrp to true or false
@@ -204,5 +220,82 @@ Return compact JSON only.
 
     if not raw_text:
         raise ValueError("AI returned an empty claims response")
+
+    return clean_json(raw_text)
+
+def verify_small_mrp(image_bytes):
+    """Reinspect small MRP text using an enlarged image."""
+
+    image = Image.open(BytesIO(image_bytes)).convert("RGB")
+
+    width, height = image.size
+
+    # Enlarge the image to improve small-text visibility
+    enlarged = image.resize(
+        (width * 2, height * 2),
+        Image.Resampling.LANCZOS
+    )
+
+    buffer = BytesIO()
+    enlarged.save(buffer, format="PNG")
+
+    encoded_image = base64.b64encode(
+        buffer.getvalue()
+    ).decode("utf-8")
+
+    prompt = """
+Inspect the MRP declaration on this packaging artwork.
+
+Focus specifically on the printed price.
+
+Return a JSON object with exactly these keys:
+
+{
+    "mrp": null,
+    "mrp_printed_label": null,
+    "readable": false
+}
+
+Instructions:
+- Read the actual printed MRP carefully.
+- Preserve the original currency and amount.
+- Include the complete printed MRP declaration
+  in mrp_printed_label.
+- Do not guess missing or unreadable digits.
+- Set readable to true only if the complete
+  declaration can be read clearly.
+- Return compact JSON only.
+"""
+
+    response = client.chat.completions.create(
+        model=MODEL,
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": prompt
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": (
+                                "data:image/png;base64,"
+                                f"{encoded_image}"
+                            )
+                        }
+                    }
+                ]
+            }
+        ],
+        temperature=0,
+        max_completion_tokens=200
+    )
+
+    raw_text = response.choices[0].message.content
+
+    if not raw_text:
+        raise ValueError("MRP verification returned no response")
 
     return clean_json(raw_text)
