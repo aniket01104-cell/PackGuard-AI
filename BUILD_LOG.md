@@ -104,3 +104,82 @@ Limitations:
 - Detection accuracy has not been measured against the
   official assessment answer key.
 - Human approval remains necessary before printing.
+
+## Database, Authentication and Approval Workflow
+
+### Database Architecture
+
+Selected Neon PostgreSQL for persistent cloud storage
+and SQLAlchemy for database access.
+
+Implemented five related tables:
+- Users
+- Artworks
+- Artwork Versions
+- Review Decisions
+- Audit Events
+
+Artwork images are stored as binary data.
+AI extraction results and compliance findings are
+stored as JSON.
+
+### Authentication and Authorization
+
+- Implemented bcrypt password hashing.
+- Implemented JWT-based authentication.
+- Created six synthetic demonstration accounts.
+- Implemented server-side role-based permissions.
+- Passed all six authentication checks, including
+  invalid credentials and tampered JWT rejection.
+
+### Approval Workflow
+
+Implemented sequential approval stages:
+
+Design Lead -> Brand Manager -> Regulatory ->
+Quality -> Print Vendor.
+
+Enforced uploader restrictions, mandatory rejection
+comments, version numbering and approval order.
+
+Used PostgreSQL row-level locking to serialize
+artwork updates and a partial unique index to
+prevent multiple ready-for-print versions.
+
+### Audit History
+
+Implemented append-only audit events through the
+application workflow, with SHA-256 hash chaining.
+
+Recorded actors, actions, timestamps, review
+comments and stage durations.
+
+### End-to-End Workflow Test
+
+Successfully tested the original A02 artwork and
+its corrected A02_v2 version using live AI calls.
+
+Results:
+- Version 1 incorrect MRP detected.
+- Version 1 rejected with a mandatory comment.
+- Corrected Version 2 uploaded successfully.
+- Version 2 returned zero compliance findings.
+- All five sequential approvals completed.
+- Version 2 reached READY_FOR_PRINT.
+- Version 1 rejection history preserved.
+- Unauthorized and invalid actions blocked.
+- Review durations recorded.
+- All 12 audit events passed integrity verification.
+
+### Design Decisions and Limitations
+
+- Shared demonstration password is used only for
+  synthetic test accounts.
+- AI processing is synchronous.
+- Human reviewers can approve AI findings with
+  a mandatory explanatory comment.
+- Audit history is tamper-evident, not tamper-proof.
+- Concurrent request testing, deliberate audit
+  tampering tests and replacement of an existing
+  approved version remain to be tested.
+- API-level authorization tests are still pending.
