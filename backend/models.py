@@ -1,3 +1,4 @@
+
 from datetime import datetime, timezone
 
 from sqlalchemy import (
@@ -10,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     LargeBinary,
     JSON,
+    Numeric,
     UniqueConstraint,
     Index,
     text
@@ -49,6 +51,137 @@ class User(Base):
     )
 
 
+class Product(Base):
+
+    __tablename__ = "products"
+
+    product_code = Column(
+        String(20),
+        primary_key=True
+    )
+
+    product_name = Column(
+        String(255),
+        nullable=False
+    )
+
+    variant = Column(
+        String(255),
+        nullable=False,
+        default=""
+    )
+
+    net_quantity = Column(
+        String(50),
+        nullable=False
+    )
+
+    mrp_inr = Column(
+        Numeric(12, 2),
+        nullable=False
+    )
+
+    ingredients = Column(
+        JSON,
+        nullable=False
+    )
+
+    approved_claims = Column(
+        JSON,
+        nullable=False
+    )
+
+    specification_version = Column(
+        Integer,
+        default=1,
+        nullable=False
+    )
+
+    created_by = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    updated_by = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False
+    )
+
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False
+    )
+
+
+class ProductSpecificationHistory(Base):
+
+    __tablename__ = "product_specification_history"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "product_code",
+            "specification_version",
+            name="unique_product_specification_version"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True)
+
+    product_code = Column(
+        String(20),
+        ForeignKey("products.product_code"),
+        nullable=False,
+        index=True
+    )
+
+    specification_version = Column(
+        Integer,
+        nullable=False
+    )
+
+    action = Column(
+        String(50),
+        nullable=False
+    )
+
+    previous_specification = Column(
+        JSON,
+        nullable=True
+    )
+
+    new_specification = Column(
+        JSON,
+        nullable=False
+    )
+
+    change_reason = Column(
+        Text,
+        nullable=False
+    )
+
+    changed_by = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    changed_at = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False
+    )
+
+
 class Artwork(Base):
 
     __tablename__ = "artworks"
@@ -62,6 +195,13 @@ class Artwork(Base):
     created_by = Column(
         Integer,
         ForeignKey("users.id"),
+        nullable=False
+    )
+
+    is_archived = Column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
         nullable=False
     )
 
@@ -119,6 +259,11 @@ class ArtworkVersion(Base):
     extracted_data = Column(JSON, nullable=True)
 
     compliance_findings = Column(JSON, nullable=True)
+
+    product_snapshot = Column(
+        JSON,
+        nullable=True
+    )
 
     status = Column(
         String(50),

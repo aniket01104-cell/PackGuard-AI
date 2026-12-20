@@ -1,3 +1,4 @@
+
 import os
 
 from backend.database import SessionLocal
@@ -6,6 +7,7 @@ from backend.auth import hash_password
 
 
 DEMO_USERS = [
+
     ("designer", "Artwork Designer", "DESIGNER"),
 
     ("design_lead", "Design Lead", "DESIGN_LEAD"),
@@ -16,7 +18,10 @@ DEMO_USERS = [
 
     ("quality", "Quality Reviewer", "QUALITY"),
 
-    ("print_vendor", "Print Vendor", "PRINT_VENDOR")
+    ("print_vendor", "Print Vendor", "PRINT_VENDOR"),
+
+    ("product_admin", "Product Administrator", "PRODUCT_ADMIN")
+
 ]
 
 
@@ -25,7 +30,10 @@ def seed_users():
     password = os.getenv("DEMO_PASSWORD")
 
     if not password:
-        raise RuntimeError("DEMO_PASSWORD is not configured")
+
+        raise RuntimeError(
+            "DEMO_PASSWORD is not configured"
+        )
 
     db = SessionLocal()
 
@@ -80,4 +88,5 @@ def seed_users():
 
 
 if __name__ == "__main__":
+
     seed_users()
