@@ -848,51 +848,106 @@ modifiable during the technical interview.
 
 ## 20. Running Costs
 
-The application was developed using free-tier services where
-available.
+The application uses free-tier services for development
+and assessment deployment.
 
-| Service | Usage | Cost approach |
+| Service | Usage | Configured cost |
 |---|---|---|
-| Groq | Vision extraction and claim verification | Free-tier development usage |
+| Groq | Vision extraction and claim verification | Free-tier usage |
 | Gemini | Provider comparison experiments | Free-tier experimentation |
-| Neon PostgreSQL | Persistent database | Free-tier database |
+| Neon PostgreSQL | Persistent cloud database | Free tier |
 | GitHub | Source control | Free repository hosting |
-| Backend hosting | FastAPI deployment | Pending final configuration |
-| Frontend hosting | Streamlit deployment | Pending final configuration |
+| Render | FastAPI backend | Free web service |
+| Streamlit Community Cloud | Frontend deployment | Free hosting |
 
-The intended demonstration running cost is zero paid
-infrastructure expenditure, subject to free-tier quotas.
+The configured infrastructure cost is USD 0 per month,
+subject to the applicable free-tier quotas and service limits.
 
-Actual final hosting configuration and costs must be confirmed
-after deployment.
+No paid infrastructure plan was intentionally selected.
+
+Actual provider billing and usage quotas should be monitored.
+Free-tier availability and limits may change.
+
+Groq requests are subject to API rate limits.
+
+Render cold starts, Streamlit inactivity behavior and Neon
+database wake-up times may increase initial response latency.
+
+Gemini is used only for development experiments and is not
+required by the deployed application.
 
 Production costs would depend on artwork volume, image size,
-AI usage, storage, database activity and hosting requirements.
+AI usage, database activity, storage and hosting requirements.
 
-Extraction caching reduces repeated AI calls during batch
+Extraction caching reduces repeated API calls during batch
 processing.
 
 ---
 
 ## 21. Security and Deployment Considerations
 
-- Actual credentials are stored outside the repository.
-- .env is excluded through .gitignore.
-- .env.example documents required configuration.
-- Database connections use environment variables.
-- JWT authentication protects application endpoints.
-- Role permissions are enforced by the backend.
-- Image uploads are validated.
-- Synthetic demonstration accounts are used for assessment data.
+Implemented security controls:
 
-Git history checks found no commits containing the .env or
-Streamlit secrets file at their checked paths.
+- Environment-based application configuration.
+- .env exclusion through .gitignore.
+- Sanitized .env.example configuration template.
+- JWT authentication and token expiry.
+- bcrypt password hashing.
+- Server-side role-based authorization.
+- Image content and size validation.
+- Synthetic assessment accounts and data.
+- HTTPS communication between deployed services.
 
-This does not constitute a comprehensive secret scan.
+### Credential Handling Incident
 
-Production-grade account isolation, login throttling, secret
-rotation, monitoring and stronger operational security controls
-remain future improvements.
+During deployment preparation, actual environment values
+were accidentally included in .env.example and committed
+to the private GitHub repository.
+
+The issue was identified during repository verification.
+
+Corrective actions:
+
+1. Replaced actual environment values with placeholders.
+2. Removed the affected file from reachable Git history
+   using git-filter-repo.
+3. Restored the sanitized configuration template.
+4. Updated the private remote repository using a guarded
+   force push.
+5. Verified the current remote configuration template.
+6. Confirmed that the local working tree was clean.
+
+The existing incremental development commits were retained
+through the history rewrite, although their commit hashes changed.
+
+History rewriting does not guarantee that credentials are
+removed from all cached objects or previously accessible copies.
+
+Credential rotation was recommended but had not been completed
+at the time of this documentation update.
+
+The affected credentials should be treated as potentially exposed
+and rotated before wider repository access is granted.
+
+A comprehensive repository secret scan has not been completed.
+
+The demonstration password has been removed from the current
+README. Reviewer credentials are to be provided through the
+assessment portal rather than repository documentation.
+
+Previously committed demonstration credentials may remain
+in older README revisions.
+
+### Remaining Security Improvements
+
+- Rotate potentially exposed credentials.
+- Replace shared demonstration passwords.
+- Add login throttling and abuse prevention.
+- Improve account isolation and operational monitoring.
+- Perform comprehensive security and concurrency testing.
+
+The deployed application is an assessment prototype using
+synthetic data, not a production regulatory system.
 
 ---
 
@@ -938,35 +993,55 @@ rather than a complete production packaging management system.
 
 | Deliverable | Status |
 |---|---|
-| FastAPI backend | Implemented |
-| Streamlit frontend | Implemented |
-| PostgreSQL integration | Implemented |
-| Real third-party AI integration | Implemented |
+| FastAPI backend | Implemented and deployed |
+| Streamlit frontend | Implemented and deployed |
+| PostgreSQL integration | Connected and verified |
+| Real third-party AI integration | Implemented and tested |
 | Batch compliance report | Generated |
-| Artwork version management | Implemented |
-| Human approval workflow | Tested |
-| Product specification management | Tested |
+| Artwork version management | Implemented and tested |
+| Human approval workflow | Tested locally and exercised online |
+| Product specification management | Implemented and tested locally |
 | Audit integrity verification | Tested |
 | Unseen artwork test | Completed |
 | Incremental Git history | Available |
-| README.md | Prepared |
-| BUILD_LOG.md | Prepared |
-| Public application deployment | Pending |
-| Public application verification | Pending |
-| Demonstration video | Pending |
+| README.md | Updated |
+| BUILD_LOG.md | Updated |
+| Public application deployment | Completed |
+| Core live application verification | Completed |
+| Demonstration video | Pending recording |
+| Reviewer repository access | Pending final configuration |
+| Credential rotation | Recommended; not completed |
 | Assessment submission | Pending |
+
+### Application Resources
+
+- Frontend: https://packguard-ai.streamlit.app
+- Backend: https://packguard-ai-backend.onrender.com
+- API documentation: https://packguard-ai-backend.onrender.com/docs
+- Health check: https://packguard-ai-backend.onrender.com/health
+- Repository: https://github.com/aniket01104-cell/PackGuard-AI
+- Required output: output/check_results.csv
+
+The demonstration video and reviewer-access information
+will be provided through the assessment portal.
 
 ---
 
 ## 24. Development Time
 
-The assessment recommended a development window of 10–15 hours.
+The assessment recommended a development window of 10-15 hours.
 
-The implementation included additional product specification
-management, frontend refinement and manual end-to-end testing.
+The actual active development time exceeded this recommended
+window. Exact active development hours were not tracked.
 
-Actual active development time must be confirmed by the developer
-before final submission.
+Additional time was spent on product specification management,
+frontend refinement, integration testing, unseen artwork testing,
+debugging and cloud deployment.
+
+The implementation exceeded the recommended time budget.
+
+Further feature development was stopped to prioritize
+documentation, demonstration and timely submission.
 
 Elapsed calendar time is not equivalent to active development time.
 
@@ -981,12 +1056,165 @@ The system combines AI-assisted information extraction,
 deterministic validation, persistent product specifications,
 role-based approvals and traceable audit history.
 
-The original assessment dataset was processed successfully,
-the revised artwork approval workflow was completed, and an
-independently generated synthetic artwork was evaluated.
+All twelve required original artworks were processed.
+The required compliance CSV report was generated.
+
+The complete five-stage approval workflow was demonstrated
+through local browser testing.
+
+The frontend and backend were subsequently deployed to
+cloud hosting services and connected to Neon PostgreSQL.
+
+Live testing verified artwork uploads, AI inspection,
+compliance report downloads, rejection, revision,
+sequential reviewer decisions and audit integrity.
+
+An independently generated synthetic artwork was also
+evaluated, with its observed false positive documented.
 
 The application preserves human responsibility for final
-printing decisions and explicitly documents its AI limitations.
+printing decisions and explicitly documents its AI,
+engineering and security limitations.
 
-The next priority is public deployment and verification of
-the complete assessment deliverables.
+The remaining priorities are credential remediation,
+reviewer access, demonstration recording and submission.
+
+---
+
+
+## 26. Cloud Deployment and Live Verification
+
+**Deployment and verification date:** 21 December 2026
+
+### Backend Deployment
+
+- Hosting provider: Render.
+- Service: packguard-ai-backend.
+- Region: Singapore.
+- Runtime: Python 3.11.18.
+- Hosting plan: Free.
+- Source branch: main.
+- Build command: pip install -r requirements.txt
+- Start command:
+
+```bash
+python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+```
+
+- Health endpoint: /health.
+- Automatic deployment from GitHub commits enabled.
+
+Environment variables are configured through Render rather
+than embedded in the application source code.
+
+The deployed root endpoint returned the application name,
+version 1.1.0 and running status.
+
+The health endpoint reported a healthy application and
+connected database.
+
+Interactive FastAPI documentation was accessible.
+
+### Frontend Deployment
+
+- Hosting provider: Streamlit Community Cloud.
+- Application: packguard-ai.
+- Source branch: main.
+- Entry point: frontend/app.py.
+- Runtime: Python 3.11.
+- Public application visibility enabled.
+
+The backend URL is configured through Streamlit secrets.
+
+Application authentication remains required for accessing
+the artwork management workspace.
+
+### Database Deployment
+
+Neon PostgreSQL provides persistent cloud database storage.
+
+The deployed backend connects to the existing database,
+preserving product specifications, artwork versions,
+review decisions and audit events.
+
+No database reset was performed during deployment.
+
+### Live Test: Artwork 10
+
+Product: P2 - Rosemary Hair Growth Oil.
+
+| Check | Result |
+|---|---|
+| Artwork registration | Passed |
+| Original artwork | A02 |
+| Approved MRP | Rs 449 |
+| Detected MRP | Rs 499 |
+| Version 1 findings | 1 |
+| Error type | MRP_MISMATCH |
+| Compliance CSV export | Passed |
+| Design Lead rejection | Passed |
+| Revised artwork | A02_v2 |
+| Version 2 findings | 0 |
+| Approval workflow restart | Passed |
+
+The revised artwork proceeded through the following
+reviewer decisions:
+
+| Reviewer | Decision | Recorded duration |
+|---|---|---|
+| Design Lead | Approved | 2m 23s |
+| Brand Manager | Approved | 2m 23s |
+| Regulatory Reviewer | Approved | 1m 33s |
+| Quality Reviewer | Approved | 1m 22s |
+| Print Vendor | Rejected | 1m 14s |
+
+The final rejection resulted from an accidental selection
+of the rejection option during manual testing.
+
+The application correctly prevented Ready for Print status
+and preserved the preceding reviewer decisions.
+
+No database changes were made to reverse the decision.
+
+The recorded durations represent elapsed time awaiting
+review decisions, not isolated reviewer processing time.
+
+Audit verification for artwork 10 returned a valid chain
+containing 11 events.
+
+### Existing Completed Workflow: Artwork 7
+
+Artwork 7 had previously completed all five approvals
+during local browser testing.
+
+The deployed application successfully retrieved the
+Ready for Print status and completed approval history.
+
+The original local audit verification recorded 12 valid events.
+
+A separate live audit verification result for artwork 7
+was not independently confirmed during final screenshot review.
+
+### Verification Scope
+
+The live tests confirmed communication between:
+
+Streamlit -> FastAPI -> Groq -> PostgreSQL.
+
+The live test demonstrated both first-stage and final-stage
+rejection handling, revised artwork inspection and sequential
+reviewer decisions.
+
+The complete successful five-stage approval path was tested
+locally and retrieved online.
+
+It is not claimed that artwork 10 completed all five
+approvals through the deployed frontend.
+
+A separate live version comparison check and full live
+product-administrator write regression were not confirmed.
+
+Existing local test evidence is retained for these features.
+
+No further feature development was performed during
+final deployment verification.

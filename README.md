@@ -38,10 +38,31 @@ a traceable approval history.
 
 | Resource | Link |
 |---|---|
-| Live application | Pending deployment |
-| Backend API | Pending deployment |
-| API documentation | Pending deployment |
-| Demonstration video | Pending recording |
+| Live application | https://packguard-ai.streamlit.app |
+| Backend API | https://packguard-ai-backend.onrender.com |
+| API documentation | https://packguard-ai-backend.onrender.com/docs |
+| Backend health check | https://packguard-ai-backend.onrender.com/health |
+| Demonstration video | To be provided through the assessment portal |
+
+### Deployment Architecture
+
+- Frontend: Streamlit Community Cloud.
+- Backend: Render Web Service.
+- Database: Neon PostgreSQL.
+- AI integration: Groq API.
+- Source control: GitHub.
+
+The deployed frontend communicates with the backend through HTTPS.
+
+The application uses persistent cloud database storage and does
+not require the developer's local computer to remain running.
+
+Free-tier hosting services may sleep during inactivity.
+The first request after inactivity may therefore take longer
+than subsequent requests.
+
+Reviewer login credentials are provided separately through
+the assessment portal.
 
 ---
 
@@ -392,18 +413,16 @@ http://localhost:8501
 | Print Vendor | print_vendor |
 | Product Administrator | product_admin |
 
-Assessment demonstration password:
-
-```text
-PackGuardDemo@2026
-```
+The demonstration password is provided separately through
+the assessment portal's reviewer-access field.
 
 For a fresh local installation, the password is determined by
 DEMO_PASSWORD when the accounts are initially seeded.
 
-These accounts are intended exclusively for demonstration with
-synthetic assessment data. Shared passwords are not suitable
-for a production environment.
+These accounts are intended exclusively for demonstration
+with synthetic assessment data.
+
+Shared demonstration passwords are not suitable for production.
 
 ---
 
@@ -494,6 +513,49 @@ These metrics apply only to this single synthetic test image.
 
 The additional false positive was caused by incomplete AI
 extraction of a valid printed MRP declaration.
+
+---
+
+### Live Deployment Verification
+
+Live application testing was performed on 21 December 2026.
+
+| Test | Result |
+|---|---|
+| Public frontend access and login | Passed |
+| Backend health and database connectivity | Passed |
+| Artwork registration and image upload | Passed |
+| Live Groq compliance inspection | Passed |
+| MRP mismatch detection | Passed |
+| Compliance CSV download | Passed |
+| Design Lead rejection | Passed |
+| Revised artwork upload | Passed |
+| Corrected artwork inspection | Zero findings |
+| Sequential reviewer decisions | Passed |
+| Final-stage rejection | Passed |
+| Existing Ready for Print record retrieval | Passed |
+| Artwork 10 audit integrity | Valid |
+
+Artwork 7 demonstrates the completed five-stage approval
+workflow previously tested through the local browser interface.
+Its Ready for Print status was retrieved successfully through
+the deployed application.
+
+Artwork 10 was created during live deployment testing.
+Its first version contained the expected MRP mismatch.
+Its corrected second version returned zero findings.
+
+Four reviewers approved the corrected version.
+The Print Vendor rejection option was accidentally selected
+during manual testing.
+
+The application correctly retained the rejection, prevented
+Ready for Print status and preserved the review history.
+
+This result demonstrates final-stage rejection handling.
+It is not presented as a completed five-approval live test.
+
+See BUILD_LOG.md for detailed deployment results and limitations.
 
 ---
 
